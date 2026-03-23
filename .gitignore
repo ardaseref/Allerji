@@ -1,0 +1,15 @@
+# Mac system files
+.DS_Store
+
+# IDE files
+.idea/
+.vscode/
+
+# Node (if used later)
+node_modules/
+
+# Local backend databases
+backend/data/
+backend/target/
+*.mv.db
+*.trace.db

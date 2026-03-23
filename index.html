@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AllergySafe Guide — AI-Powered Allergy-Safe Venue Finder</title>
+  <meta name="description" content="Find allergy-conscious restaurants and venues with AI-powered menu analysis. Get safety risk assessments for Gluten, Peanuts, Dairy, Shellfish and more.">
+  <meta name="keywords" content="allergy, food allergy, safe restaurant, celiac, peanut allergy, gluten free, venue finder">
+  <meta property="og:title" content="AllergySafe Guide">
+  <meta property="og:description" content="AI-powered allergy-safe venue finder with verified Google Places data.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2f5bea">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Toast container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- ===== PERSISTENT NAVIGATION BAR ===== -->
+  <nav class="nav" role="navigation" aria-label="Main navigation">
+    <div class="nav__inner">
+      <a href="#/search" class="nav__brand">🛡️ AllergySafe</a>
+      <div class="nav__links">
+        <a href="#/search" class="nav__link nav__link--active" data-i18n="navSearch">Search</a>
+        <a href="#/results" class="nav__link" data-i18n="navResults">Results</a>
+        <a href="#/saved" class="nav__link" data-i18n="navSaved">Saved</a>
+      </div>
+      <div class="nav__controls">
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode">
+          <span class="theme-toggle__icon theme-toggle__icon--light" aria-hidden="true">☀️</span>
+          <span class="theme-toggle__icon theme-toggle__icon--dark" aria-hidden="true">🌙</span>
+        </button>
+        <div class="lang-switch">
+          <select id="languageSelect" aria-label="Language selector">
+            <option value="en">EN</option>
+            <option value="tr">TR</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="app-shell">
+
+    <!-- ============================================ -->
+    <!-- PAGE 1: SEARCH (Home)                        -->
+    <!-- ============================================ -->
+    <section data-page="search">
+      <header class="hero">
+        <p class="hero__eyebrow" data-i18n="heroEyebrow">AI-assisted safety check</p>
+        <h1 data-i18n="heroTitle">AllergySafe Guide</h1>
+        <p class="hero__subtitle" data-i18n="heroSubtitle">Find allergy-conscious venues by location and get safer dining recommendations.</p>
+      </header>
+
+      <!-- Auth -->
+      <div class="auth-card" aria-labelledby="auth-heading">
+        <h2 id="auth-heading" data-i18n="authTitle">Account</h2>
+        <div id="authGuestPanel" class="auth-panel">
+          <input id="authEmail" type="email" placeholder="Email" autocomplete="email" aria-label="Email address">
+          <input id="authPassword" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
+          <div class="auth-actions">
+            <button id="registerBtn" class="secondary-btn" type="button" data-i18n="registerBtn">Register</button>
+            <button id="loginBtn" class="primary-btn primary-btn--compact" type="button" data-i18n="loginBtn">Login</button>
+          </div>
+        </div>
+        <div id="authUserPanel" class="auth-panel is-hidden">
+          <p><strong data-i18n="loggedInAs">Logged in as:</strong> <span id="userEmailText"></span></p>
+          <button id="logoutBtn" class="secondary-btn" type="button" data-i18n="logoutBtn">Logout</button>
+        </div>
+      </div>
+
+      <!-- Search form -->
+      <div class="search-card" aria-labelledby="search-heading">
+        <h2 id="search-heading" data-i18n="searchTitle">Search</h2>
+
+        <label class="field-label" for="locationInput" data-i18n="locationLabel">Your location</label>
+        <div class="autocomplete-wrap" role="combobox" aria-expanded="false">
+          <input id="locationInput" name="location" type="text" placeholder="e.g., Kadikoy, Istanbul" autocomplete="off" aria-autocomplete="list" role="searchbox">
+          <ul id="locationSuggestions" class="autocomplete-list" role="listbox"></ul>
+        </div>
+
+        <div id="recentSearches" class="recent-searches is-hidden">
+          <p class="recent-searches__label" data-i18n="recentSearches">Recent searches</p>
+          <div id="recentSearchList" class="recent-searches__list"></div>
+        </div>
+
+        <p class="field-label field-label--spaced" data-i18n="allergyLabel">Select allergies</p>
+        <div class="allergy-tags" id="allergyTags" role="group" aria-label="Allergy selection">
+          <button type="button" class="allergy-tag" data-allergy="Gluten" aria-pressed="false">Gluten</button>
+          <button type="button" class="allergy-tag" data-allergy="Peanuts" aria-pressed="false">Peanuts</button>
+          <button type="button" class="allergy-tag" data-allergy="Dairy" aria-pressed="false">Dairy</button>
+          <button type="button" class="allergy-tag" data-allergy="Eggs" aria-pressed="false">Eggs</button>
+          <button type="button" class="allergy-tag" data-allergy="Shellfish" aria-pressed="false">Shellfish</button>
+          <button type="button" class="allergy-tag" data-allergy="Tree Nuts" aria-pressed="false">Tree Nuts</button>
+          <div id="moreAllergyTags" class="allergy-tags__more is-hidden">
+            <button type="button" class="allergy-tag" data-allergy="Soy" aria-pressed="false">Soy</button>
+            <button type="button" class="allergy-tag" data-allergy="Fish" aria-pressed="false">Fish</button>
+            <button type="button" class="allergy-tag" data-allergy="Sesame" aria-pressed="false">Sesame</button>
+            <button type="button" class="allergy-tag" data-allergy="Mustard" aria-pressed="false">Mustard</button>
+            <button type="button" class="allergy-tag" data-allergy="Celery" aria-pressed="false">Celery</button>
+            <button type="button" class="allergy-tag" data-allergy="Lupin" aria-pressed="false">Lupin</button>
+            <button type="button" class="allergy-tag" data-allergy="Sulfites" aria-pressed="false">Sulfites</button>
+          </div>
+          <button id="showMoreAllergies" type="button" class="allergy-tag allergy-tag--more" aria-expanded="false" data-i18n="showMore">Show More ▼</button>
+        </div>
+
+        <button id="findVenuesBtn" class="primary-btn" type="button">
+          <span data-i18n="findBtn">Find Safe Venues</span>
+        </button>
+        <p id="modelLimitInfo" class="helper-text" data-i18n="freeTierNote">Free-tier AI usage limits may temporarily throttle requests.</p>
+      </div>
+
+      <!-- Loading (skeleton) -->
+      <div id="loadingState" class="loading-card is-hidden" aria-live="polite">
+        <div class="loading-header">
+          <div class="spinner" aria-hidden="true"></div>
+          <p data-i18n="loadingText">Analyzing local menus for your safety...</p>
+        </div>
+        <div class="skeleton-cards" aria-hidden="true">
+          <div class="skeleton-card"><div class="skeleton-line skeleton-line--title"></div><div class="skeleton-line skeleton-line--badge"></div><div class="skeleton-line skeleton-line--full"></div><div class="skeleton-line skeleton-line--full"></div><div class="skeleton-line skeleton-line--half"></div></div>
+          <div class="skeleton-card"><div class="skeleton-line skeleton-line--title"></div><div class="skeleton-line skeleton-line--badge"></div><div class="skeleton-line skeleton-line--full"></div><div class="skeleton-line skeleton-line--full"></div><div class="skeleton-line skeleton-line--half"></div></div>
+          <div class="skeleton-card"><div class="skeleton-line skeleton-line--title"></div><div class="skeleton-line skeleton-line--badge"></div><div class="skeleton-line skeleton-line--full"></div><div class="skeleton-line skeleton-line--full"></div><div class="skeleton-line skeleton-line--half"></div></div>
+        </div>
+      </div>
+
+      <!-- Emergency -->
+      <div class="emergency-card">
+        <details id="emergencyDetails">
+          <summary>
+            <span class="emergency-icon" aria-hidden="true">🚨</span>
+            <span data-i18n="emergencyTitle">Emergency — Allergic Reaction Info</span>
+          </summary>
+          <div class="emergency-content">
+            <div class="emergency-grid">
+              <div class="emergency-item">
+                <h3 data-i18n="emergencyCall">📞 Emergency Numbers</h3>
+                <ul class="emergency-list"><li><strong data-i18n="emergencyTR">Turkey:</strong> 112</li><li><strong data-i18n="emergencyEU">Europe:</strong> 112</li><li><strong data-i18n="emergencyUS">USA:</strong> 911</li><li><strong data-i18n="emergencyUK">UK:</strong> 999</li></ul>
+              </div>
+              <div class="emergency-item">
+                <h3 data-i18n="anaphylaxisTitle">⚡ Anaphylaxis First Aid</h3>
+                <ol class="emergency-steps"><li data-i18n="step1">Use epinephrine auto-injector (EpiPen) immediately if available</li><li data-i18n="step2">Call emergency services (112 / 911)</li><li data-i18n="step3">Lay the person flat (elevate legs if breathing okay)</li><li data-i18n="step4">Do NOT let them stand or walk</li><li data-i18n="step5">Give a second EpiPen dose after 5 min if no improvement</li></ol>
+              </div>
+              <div class="emergency-item">
+                <h3 data-i18n="nearestHospital">🏥 Find Nearest Hospital</h3>
+                <a class="emergency-link primary-btn primary-btn--compact" href="https://www.google.com/maps/search/hospital+near+me" target="_blank" rel="noreferrer noopener" data-i18n="openHospitalMap">Open Google Maps → Hospital Near Me</a>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- PAGE 2: RESULTS                              -->
+    <!-- ============================================ -->
+    <section data-page="results" class="is-hidden">
+      <div class="results-page-header">
+        <div>
+          <h1 data-i18n="resultsTitle">Results</h1>
+          <p id="resultsSearchSummary" class="results-summary"></p>
+        </div>
+        <div class="results-page-actions">
+          <button id="shareResultsBtn" class="share-btn is-hidden" type="button" aria-label="Share results">
+            <span aria-hidden="true">📤</span> <span data-i18n="shareBtn">Share</span>
+          </button>
+          <a href="#/search" class="secondary-btn" data-i18n="newSearch">← New Search</a>
+        </div>
+      </div>
+      <p id="resultsModelInfo" class="helper-text"></p>
+      <div id="resultsGrid" class="venue-grid"></div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- PAGE 3: VENUE DETAIL                         -->
+    <!-- ============================================ -->
+    <section data-page="venue" class="is-hidden">
+      <a href="#/results" class="back-link" data-i18n="backToResults">← Back to Results</a>
+      <div id="venueDetailContainer" class="venue-detail"></div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- PAGE 4: SAVED VENUES                         -->
+    <!-- ============================================ -->
+    <section data-page="saved" class="is-hidden">
+      <div class="results-page-header">
+        <h1 data-i18n="savedTitle">My Saved Venues</h1>
+      </div>
+      <div id="savedContainer" class="venue-grid"></div>
+    </section>
+
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

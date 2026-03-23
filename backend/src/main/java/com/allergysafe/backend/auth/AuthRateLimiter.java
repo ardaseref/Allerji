@@ -1,0 +1,38 @@
+package com.allergysafe.backend.auth;
+
+import java.time.Instant;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.stereotype.Component;
+
+@Component
+public class AuthRateLimiter {
+  private static final int MAX_ATTEMPTS = 12;
+  private static final long WINDOW_SECONDS = 60;
+  private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
+
+  public void check(String key) {
+    long now = Instant.now().getEpochSecond();
+    Bucket bucket = buckets.computeIfAbsent(key, ignored -> new Bucket(now, 0));
+    synchronized (bucket) {
+      if (now - bucket.windowStart > WINDOW_SECONDS) {
+        bucket.windowStart = now;
+        bucket.count = 0;
+      }
+      bucket.count++;
+      if (bucket.count > MAX_ATTEMPTS) {
+        throw new IllegalArgumentException("Too many authentication attempts. Please wait a minute.");
+      }
+    }
+  }
+
+  private static final class Bucket {
+    long windowStart;
+    int count;
+
+    private Bucket(long windowStart, int count) {
+      this.windowStart = windowStart;
+      this.count = count;
+    }
+  }
+}
