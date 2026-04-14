@@ -14,8 +14,8 @@
   <groupId>com.allergysafe</groupId>
   <artifactId>backend</artifactId>
   <version>0.0.1-SNAPSHOT</version>
-  <name>allergysafe-backend</name>
-  <description>Secure Gemini proxy backend for AllergySafe Guide</description>
+  <name>allerji-backend</name>
+  <description>Secure Gemini proxy backend for Allerji</description>
 
   <properties>
     <java.version>17</java.version>

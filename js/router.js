@@ -1,5 +1,5 @@
 /**
- * Hash-based SPA router for AllergySafe.
+ * Hash-based SPA router for Allerji.
  * Routes: #/search, #/results, #/venue/:venueKey, #/saved
  */
 
@@ -51,7 +51,8 @@ export function startRouter() {
 
 function resolve() {
   const path = currentPath();
-  if (path === current) return;
+  // Allow re-resolving if the path is the same (e.g., after new search)
+  // if (path === current) return;
   current = path;
 
   // Hide all pages

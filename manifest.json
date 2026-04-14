@@ -1,6 +1,6 @@
 {
-  "name": "AllergySafe Guide",
-  "short_name": "AllergySafe",
+  "name": "Allerji",
+  "short_name": "Allerji",
   "description": "AI-powered allergy-safe venue finder with risk assessments and dining recommendations.",
   "start_url": "/index.html",
   "display": "standalone",

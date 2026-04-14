@@ -3,7 +3,7 @@ package com.allergysafe.backend.dto;
 import java.util.List;
 
 /**
- * Represents a single place result from Google Places API Text Search.
+ * Represents a single place result from OpenStreetMap (Nominatim + Overpass).
  * Contains only verified, real-world venue data.
  */
 public record PlaceResult(

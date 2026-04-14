@@ -106,6 +106,10 @@ function bindAuthActions() {
   const passEl = document.getElementById("authPassword");
 
   document.getElementById("registerBtn").addEventListener("click", async () => {
+    if (passEl.value.length < 8) {
+      showToast(t(state.language, "passwordTooShort"), "error");
+      return;
+    }
     try {
       const res = await api.register({
         email: emailEl.value,
@@ -221,6 +225,10 @@ function bindSearch() {
     const allergies = selectedAllergies();
     if (!location || allergies.length === 0) {
       showToast(t(state.language, "fillInputs"), "error");
+      return;
+    }
+    if (location.length > 120) {
+      showToast(t(state.language, "locationTooLong"), "error");
       return;
     }
 

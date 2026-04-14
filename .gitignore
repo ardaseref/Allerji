@@ -13,3 +13,7 @@ backend/data/
 backend/target/
 *.mv.db
 *.trace.db
+# Environment files
+.env
+.env.local
+.env.production

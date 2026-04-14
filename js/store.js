@@ -1,7 +1,15 @@
+/**
+ * Safe localStorage getter to handle private browsing mode.
+ */
+function getStoredToken() {
+  try { return localStorage.getItem("allerji.token") || ""; }
+  catch { return ""; }
+}
+
 export const state = {
-  token: localStorage.getItem("allergysafe.token") || "",
+  token: getStoredToken(),
   user: null,
-  language: localStorage.getItem("allergysafe.lang") || "en",
+  language: (() => { try { return localStorage.getItem("allerji.lang") || "en"; } catch { return "en"; } })(),
   venues: [],
   savedVenueKeys: new Set(),
   cooldownUntilMs: 0,
@@ -15,9 +23,13 @@ export const state = {
 
 export function setToken(token) {
   state.token = token || "";
-  if (state.token) {
-    localStorage.setItem("allergysafe.token", state.token);
-  } else {
-    localStorage.removeItem("allergysafe.token");
+  try {
+    if (state.token) {
+      localStorage.setItem("allerji.token", state.token);
+    } else {
+      localStorage.removeItem("allerji.token");
+    }
+  } catch {
+    // localStorage unavailable (private browsing)
   }
 }

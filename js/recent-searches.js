@@ -3,7 +3,7 @@
  * Stores in localStorage so it works for guests and logged-in users.
  */
 
-const STORAGE_KEY = "allergysafe.recentSearches";
+const STORAGE_KEY = "allerji.recentSearches";
 const MAX_ITEMS = 5;
 
 /**
@@ -58,7 +58,7 @@ function buildKey(location, allergies) {
  */
 export function renderRecentSearches(container, wrapper, onSelect) {
   const searches = getRecentSearches();
-  container.innerHTML = "";
+  container.replaceChildren();
 
   if (!searches.length) {
     wrapper.classList.add("is-hidden");

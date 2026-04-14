@@ -6,7 +6,7 @@ export const translations = {
     newSearch: "← New Search",
     backToResults: "← Back to Results",
     heroEyebrow: "AI-assisted safety check",
-    heroTitle: "AllergySafe Guide",
+    heroTitle: "Allerji",
     heroSubtitle: "Find allergy-conscious venues by location and get safer dining recommendations.",
     languageLabel: "Language",
     authTitle: "Account",
@@ -30,7 +30,6 @@ export const translations = {
     safetyTips: "Safety Tips",
     openMaps: "Open in Maps",
     loadingText: "Analyzing local menus for your safety...",
-    // New keys
     freeTierNote: "Free-tier AI usage limits may temporarily throttle requests.",
     showMore: "Show More ▼",
     showLess: "Show Less ▲",
@@ -64,7 +63,16 @@ export const translations = {
     searchAgain: "You can search again now.",
     waitCooldown: "Please wait %ss before next search.",
     allergyProfileSaved: "Your allergy profile has been saved!",
-    placeholder: "Venue cards will appear here."
+    placeholder: "Venue cards will appear here.",
+    // Fix 3.6 / 3.12: New translation keys for previously hardcoded strings
+    verifiedLocation: "✓ Verified Location",
+    aiAnalysisTitle: "🤖 AI Allergy Analysis",
+    addressTitle: "📍 Address",
+    riskLow: "Low Risk",
+    riskMedium: "Medium Risk",
+    riskHigh: "High Risk",
+    passwordTooShort: "Password must be at least 8 characters.",
+    locationTooLong: "Location is too long (max 120 characters)."
   },
   tr: {
     navSearch: "Arama",
@@ -73,7 +81,7 @@ export const translations = {
     newSearch: "← Yeni Arama",
     backToResults: "← Sonuçlara Dön",
     heroEyebrow: "Yapay zeka destekli güvenlik kontrolü",
-    heroTitle: "AllergySafe Guide",
+    heroTitle: "Allerji",
     heroSubtitle: "Konuma göre alerjiye daha uygun mekanları bulun.",
     languageLabel: "Dil",
     authTitle: "Hesap",
@@ -97,7 +105,6 @@ export const translations = {
     safetyTips: "Güvenlik İpuçları",
     openMaps: "Haritada Aç",
     loadingText: "Güvenliğiniz için yerel menüler analiz ediliyor...",
-    // New keys
     freeTierNote: "Ücretsiz yapay zeka kullanım sınırları istekleri geçici olarak yavaşlatabilir.",
     showMore: "Daha Fazla ▼",
     showLess: "Daha Az ▲",
@@ -131,19 +138,36 @@ export const translations = {
     searchAgain: "Tekrar arama yapabilirsiniz.",
     waitCooldown: "Sonraki arama için %ss bekleyin.",
     allergyProfileSaved: "Alerji profiliniz kaydedildi!",
-    placeholder: "Mekan kartları burada görünecek."
+    placeholder: "Mekan kartları burada görünecek.",
+    // Fix 3.6 / 3.12: New translation keys for previously hardcoded strings
+    verifiedLocation: "✓ Doğrulanmış Konum",
+    aiAnalysisTitle: "🤖 Yapay Zeka Alerji Analizi",
+    addressTitle: "📍 Adres",
+    riskLow: "Düşük Risk",
+    riskMedium: "Orta Risk",
+    riskHigh: "Yüksek Risk",
+    passwordTooShort: "Şifre en az 8 karakter olmalıdır.",
+    locationTooLong: "Konum çok uzun (maksimum 120 karakter)."
   }
 };
 
-const LANG_KEY = "allergysafe.lang";
+const LANG_KEY = "allerji.lang";
 
 export function getStoredLanguage() {
-  const lang = localStorage.getItem(LANG_KEY);
-  return lang === "tr" ? "tr" : "en";
+  try {
+    const lang = localStorage.getItem(LANG_KEY);
+    return lang === "tr" ? "tr" : "en";
+  } catch {
+    return "en";
+  }
 }
 
 export function setStoredLanguage(lang) {
-  localStorage.setItem(LANG_KEY, lang === "tr" ? "tr" : "en");
+  try {
+    localStorage.setItem(LANG_KEY, lang === "tr" ? "tr" : "en");
+  } catch {
+    // localStorage unavailable (private browsing)
+  }
 }
 
 export function t(lang, key) {

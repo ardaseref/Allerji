@@ -3,6 +3,7 @@ package com.allergysafe.backend.auth;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -21,9 +22,19 @@ public class AuthRateLimiter {
       }
       bucket.count++;
       if (bucket.count > MAX_ATTEMPTS) {
-        throw new IllegalArgumentException("Too many authentication attempts. Please wait a minute.");
+        throw new RateLimitException("Too many authentication attempts. Please wait a minute.");
       }
     }
+  }
+
+  /**
+   * Periodically evict stale rate-limit buckets to prevent unbounded memory growth.
+   * Runs every 2 minutes.
+   */
+  @Scheduled(fixedRate = 120_000)
+  public void cleanup() {
+    long now = Instant.now().getEpochSecond();
+    buckets.entrySet().removeIf(e -> now - e.getValue().windowStart > WINDOW_SECONDS * 2);
   }
 
   private static final class Bucket {

@@ -173,11 +173,15 @@ body {
 
 .lang-switch select {
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 6px 10px;
-  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  background: var(--tag-bg);
   color: var(--text);
   font: inherit;
+  font-weight: 600;
+  font-size: 0.82rem;
+  appearance: none;
+  -webkit-appearance: none;
   cursor: pointer;
   transition: border-color var(--transition-fast);
 }
@@ -498,9 +502,6 @@ body {
   color: var(--muted);
 }
 
-.is-hidden {
-  display: none !important;
-}
 
 /* ===== LOADING / SKELETON ===== */
 .loading-card {
@@ -1215,18 +1216,6 @@ select:focus-visible {
   gap: 10px;
 }
 
-.lang-switch select {
-  appearance: none;
-  -webkit-appearance: none;
-  background: var(--tag-bg);
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
-  font-weight: 600;
-  font-size: 0.82rem;
-  cursor: pointer;
-}
 
 /* ===== VENUE GRID ===== */
 .venue-grid {
@@ -1401,10 +1390,16 @@ select:focus-visible {
   border-radius: var(--radius-pill);
 }
 
-/* ===== PAGE ANIMATION ===== */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+/* ===== ACCESSIBILITY ===== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ===== RESPONSIVE NAV ===== */

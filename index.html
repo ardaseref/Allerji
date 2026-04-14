@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AllergySafe Guide — AI-Powered Allergy-Safe Venue Finder</title>
+  <title>Allerji — AI-Powered Allergy-Safe Venue Finder</title>
   <meta name="description" content="Find allergy-conscious restaurants and venues with AI-powered menu analysis. Get safety risk assessments for Gluten, Peanuts, Dairy, Shellfish and more.">
   <meta name="keywords" content="allergy, food allergy, safe restaurant, celiac, peanut allergy, gluten free, venue finder">
-  <meta property="og:title" content="AllergySafe Guide">
-  <meta property="og:description" content="AI-powered allergy-safe venue finder with verified Google Places data.">
+  <meta property="og:title" content="Allerji">
+  <meta property="og:description" content="AI-powered allergy-safe venue finder with verified OpenStreetMap data.">
   <meta property="og:type" content="website">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -26,7 +26,7 @@
   <!-- ===== PERSISTENT NAVIGATION BAR ===== -->
   <nav class="nav" role="navigation" aria-label="Main navigation">
     <div class="nav__inner">
-      <a href="#/search" class="nav__brand">🛡️ AllergySafe</a>
+      <a href="#/search" class="nav__brand">🛡️ Allerji</a>
       <div class="nav__links">
         <a href="#/search" class="nav__link nav__link--active" data-i18n="navSearch">Search</a>
         <a href="#/results" class="nav__link" data-i18n="navResults">Results</a>
@@ -64,7 +64,7 @@
         <h2 id="auth-heading" data-i18n="authTitle">Account</h2>
         <div id="authGuestPanel" class="auth-panel">
           <input id="authEmail" type="email" placeholder="Email" autocomplete="email" aria-label="Email address">
-          <input id="authPassword" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
+          <input id="authPassword" type="password" placeholder="Password" minlength="8" autocomplete="current-password" aria-label="Password">
           <div class="auth-actions">
             <button id="registerBtn" class="secondary-btn" type="button" data-i18n="registerBtn">Register</button>
             <button id="loginBtn" class="primary-btn primary-btn--compact" type="button" data-i18n="loginBtn">Login</button>

@@ -108,7 +108,7 @@ export function initAutocomplete() {
 }
 
 function renderSuggestions(list, matches, input, wrap) {
-  list.innerHTML = "";
+  list.replaceChildren();
   activeIndex = -1;
   matches.forEach((loc, index) => {
     const li = document.createElement("li");
@@ -134,7 +134,7 @@ function selectItem(li, input, list, wrap) {
 
 function closeSuggestions(list, wrap) {
   list.classList.remove("is-open");
-  list.innerHTML = "";
+  list.replaceChildren();
   activeIndex = -1;
   if (wrap) wrap.setAttribute("aria-expanded", "false");
 }

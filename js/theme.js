@@ -2,7 +2,7 @@
  * Theme manager — handles dark/light mode toggle and persistence.
  */
 
-const THEME_KEY = "allergysafe.theme";
+const THEME_KEY = "allerji.theme";
 
 export function initTheme() {
   const stored = localStorage.getItem(THEME_KEY);

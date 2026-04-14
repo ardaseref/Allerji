@@ -1,14 +1,17 @@
 package com.allergysafe.backend.auth;
 
+import com.allergysafe.backend.dto.UpdateAllergiesRequest;
+import com.allergysafe.backend.dto.UpdateLanguageRequest;
 import com.allergysafe.backend.model.AppUser;
 import com.allergysafe.backend.repository.AppUserRepository;
 import com.allergysafe.backend.security.UserPrincipal;
+import jakarta.validation.Valid;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,8 +28,8 @@ public class UserController {
   }
 
   @GetMapping("/me")
-  public ResponseEntity<?> me(Authentication authentication) {
-    if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal principal)) {
+  public ResponseEntity<?> me(@AuthenticationPrincipal UserPrincipal principal) {
+    if (principal == null) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Unauthorized"));
     }
     AppUser user = appUserRepository.findById(principal.userId()).orElse(null);
@@ -37,49 +40,45 @@ public class UserController {
   }
 
   @PatchMapping("/language")
-  public ResponseEntity<?> updateLanguage(Authentication authentication, @RequestBody Map<String, String> body) {
-    if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal principal)) {
+  public ResponseEntity<?> updateLanguage(
+      @AuthenticationPrincipal UserPrincipal principal,
+      @Valid @RequestBody UpdateLanguageRequest request
+  ) {
+    if (principal == null) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Unauthorized"));
-    }
-    String lang = body.getOrDefault("language", "en");
-    if (!lang.equals("en") && !lang.equals("tr")) {
-      return ResponseEntity.badRequest().body(Map.of("message", "Language must be en or tr"));
     }
     AppUser user = appUserRepository.findById(principal.userId()).orElse(null);
     if (user == null) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Unauthorized"));
     }
-    user.setPreferredLanguage(lang);
+    user.setPreferredLanguage(request.language());
     appUserRepository.save(user);
     return ResponseEntity.ok(buildMeResponse(user));
   }
 
   @PatchMapping("/allergies")
-  public ResponseEntity<?> updateAllergies(Authentication authentication, @RequestBody Map<String, Object> body) {
-    if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal principal)) {
+  public ResponseEntity<?> updateAllergies(
+      @AuthenticationPrincipal UserPrincipal principal,
+      @Valid @RequestBody UpdateAllergiesRequest request
+  ) {
+    if (principal == null) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Unauthorized"));
     }
     AppUser user = appUserRepository.findById(principal.userId()).orElse(null);
     if (user == null) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Unauthorized"));
     }
-    Object allergiesObj = body.get("allergies");
-    if (allergiesObj instanceof List<?> list) {
-      List<String> allergies = list.stream()
-          .filter(String.class::isInstance)
-          .map(String.class::cast)
-          .map(String::trim)
-          .filter(s -> !s.isBlank())
-          .toList();
-      String joined = String.join("||", allergies);
-      if (joined.length() > 500) {
-        return ResponseEntity.badRequest().body(Map.of("message", "Too many allergies"));
-      }
-      user.setSavedAllergies(joined);
-      appUserRepository.save(user);
-      return ResponseEntity.ok(buildMeResponse(user));
+    List<String> allergies = request.allergies().stream()
+        .filter(s -> s != null && !s.isBlank())
+        .map(String::trim)
+        .toList();
+    String joined = String.join("||", allergies);
+    if (joined.length() > 500) {
+      return ResponseEntity.badRequest().body(Map.of("message", "Too many allergies"));
     }
-    return ResponseEntity.badRequest().body(Map.of("message", "allergies must be an array"));
+    user.setSavedAllergies(joined);
+    appUserRepository.save(user);
+    return ResponseEntity.ok(buildMeResponse(user));
   }
 
   private MeResponse buildMeResponse(AppUser user) {

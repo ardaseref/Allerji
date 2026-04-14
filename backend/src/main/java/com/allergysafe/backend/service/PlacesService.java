@@ -9,6 +9,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -23,9 +25,10 @@ import org.springframework.web.reactive.function.client.WebClient;
 @Service
 public class PlacesService {
 
+  private static final Logger log = LoggerFactory.getLogger(PlacesService.class);
   private static final int MAX_RESULTS = 12;
   private static final int SEARCH_RADIUS_METERS = 2000;
-  private static final String USER_AGENT = "AllergySafe/1.0 (allergy-safe venue finder; educational project)";
+  private static final String USER_AGENT = "Allerji/1.0 (allergy-safe venue finder; educational project)";
 
   private final WebClient httpClient;
 
@@ -47,17 +50,16 @@ public class PlacesService {
     try {
       double[] coords = geocode(location, languageCode);
       if (coords == null) {
-        System.err.println("[PlacesService] Geocoding returned null for: " + location);
+        log.warn("Geocoding returned null for: {}", location);
         return List.of();
       }
-      System.out.println("[PlacesService] Geocoded '" + location + "' -> lat=" + coords[0] + ", lng=" + coords[1]);
+      log.info("Geocoded '{}' -> lat={}, lng={}", location, coords[0], coords[1]);
 
       List<PlaceResult> results = queryOverpass(coords[0], coords[1]);
-      System.out.println("[PlacesService] Overpass returned " + results.size() + " venues");
+      log.info("Overpass returned {} venues", results.size());
       return results;
     } catch (Exception e) {
-      System.err.println("[PlacesService] OpenStreetMap search failed: " + e.getMessage());
-      e.printStackTrace();
+      log.error("OpenStreetMap search failed: {}", e.getMessage(), e);
       return List.of();
     }
   }
@@ -73,7 +75,7 @@ public class PlacesService {
           + URLEncoder.encode(location, StandardCharsets.UTF_8)
           + "&format=json&limit=1&addressdetails=0&accept-language=" + lang;
 
-      System.out.println("[PlacesService] Nominatim URL: " + fullUrl);
+      log.debug("Nominatim URL: {}", fullUrl);
 
       JsonNode response = httpClient.get()
           .uri(URI.create(fullUrl))
@@ -84,7 +86,7 @@ public class PlacesService {
           .block();
 
       if (response == null || !response.isArray() || response.isEmpty()) {
-        System.err.println("[PlacesService] Nominatim returned empty for: " + location);
+        log.warn("Nominatim returned empty for: {}", location);
         return null;
       }
 
@@ -93,7 +95,7 @@ public class PlacesService {
       String latStr = first.path("lat").asText("");
       String lonStr = first.path("lon").asText("");
 
-      System.out.println("[PlacesService] Nominatim raw lat=" + latStr + ", lon=" + lonStr);
+      log.debug("Nominatim raw lat={}, lon={}", latStr, lonStr);
 
       if (latStr.isBlank() || lonStr.isBlank()) return null;
 
@@ -103,8 +105,7 @@ public class PlacesService {
       if (lat == 0.0 && lon == 0.0) return null;
       return new double[]{lat, lon};
     } catch (Exception e) {
-      System.err.println("[PlacesService] Nominatim geocoding failed: " + e.getMessage());
-      e.printStackTrace();
+      log.error("Nominatim geocoding failed: {}", e.getMessage(), e);
       return null;
     }
   }
@@ -130,8 +131,7 @@ public class PlacesService {
         + ");"
         + "out center body " + (MAX_RESULTS + 5) + ";";
 
-    System.out.println("[PlacesService] Overpass query length: " + query.length());
-    System.out.println("[PlacesService] Overpass query (first 200 chars): " + query.substring(0, Math.min(200, query.length())));
+    log.debug("Overpass query length: {}", query.length());
 
     try {
       // Use POST instead of GET to avoid URL encoding/length problems
@@ -146,8 +146,7 @@ public class PlacesService {
 
       return parseOverpassResponse(response);
     } catch (Exception e) {
-      System.err.println("[PlacesService] Overpass API query failed: " + e.getMessage());
-      e.printStackTrace();
+      log.error("Overpass API query failed: {}", e.getMessage(), e);
       return List.of();
     }
   }
@@ -155,18 +154,18 @@ public class PlacesService {
   private List<PlaceResult> parseOverpassResponse(JsonNode response) {
     List<PlaceResult> results = new ArrayList<>();
     if (response == null) {
-      System.err.println("[PlacesService] Overpass response is null");
+      log.warn("Overpass response is null");
       return results;
     }
 
     JsonNode elements = response.path("elements");
     if (!elements.isArray()) {
-      System.err.println("[PlacesService] Overpass response has no 'elements' array. Full response: "
-          + response.toString().substring(0, Math.min(500, response.toString().length())));
+      log.warn("Overpass response has no 'elements' array. Response preview: {}",
+          response.toString().substring(0, Math.min(500, response.toString().length())));
       return results;
     }
 
-    System.out.println("[PlacesService] Overpass returned " + elements.size() + " raw elements");
+    log.debug("Overpass returned {} raw elements", elements.size());
 
     for (JsonNode el : elements) {
       if (results.size() >= MAX_RESULTS) break;

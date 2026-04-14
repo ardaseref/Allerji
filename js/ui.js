@@ -22,14 +22,31 @@ function riskClass(risk) {
   return "medium";
 }
 
+/* ===== SVG STAR ICON ===== */
+function createStarSVG(filled = false) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("width", "18");
+  svg.setAttribute("height", "18");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", filled ? "#f59e0b" : "none");
+  svg.setAttribute("stroke", "#f59e0b");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("aria-hidden", "true");
+  svg.style.verticalAlign = "middle";
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14 2 9.27l6.91-1.01L12 2z");
+  svg.appendChild(path);
+  return svg;
+}
+
 /* ===== LOCAL RATINGS ===== */
 function getStoredRatings() {
-  try { return JSON.parse(localStorage.getItem("allergysafe.ratings") || "{}"); } catch { return {}; }
+  try { return JSON.parse(localStorage.getItem("allerji.ratings") || "{}"); } catch { return {}; }
 }
 function saveRating(venueKey, stars) {
   const ratings = getStoredRatings();
   ratings[venueKey] = stars;
-  localStorage.setItem("allergysafe.ratings", JSON.stringify(ratings));
+  try { localStorage.setItem("allerji.ratings", JSON.stringify(ratings)); } catch { /* private browsing */ }
 }
 
 function buildRatingRow(venue, lang, onRated) {
@@ -47,7 +64,7 @@ function buildRatingRow(venue, lang, onRated) {
   for (let i = 1; i <= 5; i++) {
     const star = document.createElement("button");
     star.className = `rating-star${i <= current ? " is-active" : ""}`;
-    star.textContent = "⭐";
+    star.appendChild(createStarSVG(i <= current));
     star.setAttribute("aria-label", `${i} star${i > 1 ? "s" : ""}`);
     star.setAttribute("aria-pressed", i <= current ? "true" : "false");
     star.addEventListener("click", (e) => {
@@ -57,6 +74,7 @@ function buildRatingRow(venue, lang, onRated) {
         const active = idx < i;
         s.classList.toggle("is-active", active);
         s.setAttribute("aria-pressed", active ? "true" : "false");
+        s.replaceChildren(createStarSVG(active));
       });
       if (onRated) onRated(venue.venueKey, i);
     });
@@ -72,7 +90,7 @@ function buildGoogleRating(venue) {
   wrap.className = "card-google-rating";
   const star = document.createElement("span");
   star.className = "card-google-rating__star";
-  star.textContent = "⭐";
+  star.appendChild(createStarSVG(true));
   star.setAttribute("aria-hidden", "true");
   const score = document.createElement("span");
   score.textContent = venue.rating.toFixed(1);
@@ -84,10 +102,10 @@ function buildGoogleRating(venue) {
 }
 
 /* ===== VERIFIED BADGE ===== */
-function buildVerifiedBadge() {
+function buildVerifiedBadge(lang) {
   const badge = document.createElement("span");
   badge.className = "verified-badge";
-  badge.textContent = "✓ Verified Location";
+  badge.textContent = t(lang, "verifiedLocation");
   return badge;
 }
 
@@ -106,7 +124,7 @@ export function renderVenues(container, venues, lang, onSaveToggle, options = {}
     card.className = "venue-card";
     card.setAttribute("tabindex", "0");
     card.setAttribute("role", "button");
-    card.setAttribute("aria-label", `${venue.venueName} — ${venue.riskLevel} Risk`);
+    card.setAttribute("aria-label", `${venue.venueName} — ${t(lang, "risk" + venue.riskLevel)}`);
     card.style.cursor = "pointer";
 
     // Click card → navigate to detail page
@@ -140,7 +158,7 @@ export function renderVenues(container, venues, lang, onSaveToggle, options = {}
     controls.className = "venue-controls";
     const risk = document.createElement("span");
     risk.className = `risk-badge risk-badge--${riskClass(venue.riskLevel)}`;
-    risk.textContent = `${venue.riskLevel} Risk`;
+    risk.textContent = t(lang, `risk${venue.riskLevel}`);
     const saveBtn = document.createElement("button");
     saveBtn.className = `save-btn${venue.saved ? " save-btn--active" : ""}`;
     saveBtn.textContent = venue.saved ? t(lang, "savedBtn") : t(lang, "saveBtn");
@@ -149,7 +167,7 @@ export function renderVenues(container, venues, lang, onSaveToggle, options = {}
     controls.append(risk, saveBtn);
 
     // Verified badge if placeId exists
-    if (venue.placeId) controls.append(buildVerifiedBadge());
+    if (venue.placeId) controls.append(buildVerifiedBadge(lang));
 
     head.append(titleWrap, controls);
 
@@ -196,11 +214,11 @@ export function renderVenueDetail(container, venue, lang, onSaveToggle, options 
   // Risk badge
   const risk = document.createElement("span");
   risk.className = `risk-badge risk-badge--${riskClass(venue.riskLevel)}`;
-  risk.textContent = `${venue.riskLevel} Risk`;
+  risk.textContent = t(lang, `risk${venue.riskLevel}`);
   meta.append(risk);
 
   // Verified badge
-  if (venue.placeId) meta.append(buildVerifiedBadge());
+  if (venue.placeId) meta.append(buildVerifiedBadge(lang));
 
   // Google rating
   if (venue.rating && venue.rating > 0) {
@@ -208,7 +226,7 @@ export function renderVenueDetail(container, venue, lang, onSaveToggle, options 
     ratingWrap.className = "venue-detail__rating";
     const star = document.createElement("span");
     star.className = "venue-detail__rating-star";
-    star.textContent = "⭐";
+    star.appendChild(createStarSVG(true));
     const score = document.createElement("span");
     score.textContent = venue.rating.toFixed(1);
     const count = document.createElement("span");
@@ -226,7 +244,7 @@ export function renderVenueDetail(container, venue, lang, onSaveToggle, options 
   analysisSection.className = "venue-detail__section";
   const analysisTitle = document.createElement("h2");
   analysisTitle.className = "venue-detail__section-title";
-  analysisTitle.textContent = "🤖 AI Allergy Analysis";
+  analysisTitle.textContent = t(lang, "aiAnalysisTitle");
   const analysisText = document.createElement("p");
   analysisText.className = "venue-detail__analysis";
   analysisText.textContent = venue.aiAnalysis;
@@ -270,7 +288,7 @@ export function renderVenueDetail(container, venue, lang, onSaveToggle, options 
   addrSection.className = "venue-detail__section";
   const addrTitle = document.createElement("h2");
   addrTitle.className = "venue-detail__section-title";
-  addrTitle.textContent = "📍 Address";
+  addrTitle.textContent = t(lang, "addressTitle");
   const addrText = document.createElement("p");
   addrText.className = "venue-detail__address";
   addrText.textContent = venue.address;

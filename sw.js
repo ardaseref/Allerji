@@ -1,9 +1,9 @@
 /**
- * Service Worker for AllergySafe Guide PWA.
+ * Service Worker for Allerji PWA.
  * Caches static assets for offline access.
  */
 
-const CACHE_NAME = "allergysafe-v1";
+const CACHE_NAME = "allerji-v2";
 const STATIC_ASSETS = [
   "/index.html",
   "/style.css",
@@ -17,7 +17,10 @@ const STATIC_ASSETS = [
   "/js/autocomplete.js",
   "/js/recent-searches.js",
   "/js/share.js",
-  "/manifest.json"
+  "/js/router.js",
+  "/manifest.json",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png"
 ];
 
 // Install — cache static assets
@@ -42,7 +45,7 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Fetch — network first, fallback to cache for static assets
+// Fetch — cache first, fallback to network for static assets
 self.addEventListener("fetch", (event) => {
   // Only handle GET requests
   if (event.request.method !== "GET") return;
@@ -51,18 +54,25 @@ self.addEventListener("fetch", (event) => {
   if (event.request.url.includes("/api/")) return;
 
   event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        // Clone and cache the response
+    caches.match(event.request).then((cachedResponse) => {
+      // Return cached response if found
+      if (cachedResponse) return cachedResponse;
+
+      // Otherwise fetch from network
+      return fetch(event.request).then((response) => {
+        // Clone and cache the new response
         const clone = response.clone();
         caches.open(CACHE_NAME).then((cache) => {
           cache.put(event.request, clone);
         });
         return response;
-      })
-      .catch(() => {
-        // Fallback to cache
-        return caches.match(event.request);
-      })
+      });
+    }).catch(() => {
+      // Fallback if both cache and network fail (could return an offline HTML page if we had one)
+      return new Response("Offline. Please check your network connection.", {
+        status: 503,
+        statusText: "Service Unavailable"
+      });
+    })
   );
 });

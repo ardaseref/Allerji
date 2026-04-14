@@ -4,6 +4,7 @@
  */
 
 import { showToast } from "./toast.js";
+import { t } from "./i18n.js";
 
 /**
  * @param {Object[]} venues - array of venue objects
@@ -14,14 +15,14 @@ import { showToast } from "./toast.js";
 export async function shareResults(venues, location, allergies, lang) {
   if (!venues || !venues.length) return;
 
-  const isRu = lang === "tr";
-  const title = "AllergySafe Guide";
-  const header = isRu
-    ? `🛡️ ${title} — ${location} icin ${allergies.join(", ")} sonuclari:`
+  const isTr = lang === "tr";
+  const title = "Allerji";
+  const header = isTr
+    ? `🛡️ ${title} — ${location} için ${allergies.join(", ")} sonuçları:`
     : `🛡️ ${title} — Results for ${allergies.join(", ")} near ${location}:`;
 
   const lines = venues.map((v, i) =>
-    `${i + 1}. ${v.venueName} (${v.venueType}) — ${v.riskLevel} Risk\n   ${v.aiAnalysis}`
+    `${i + 1}. ${v.venueName} (${v.venueType}) — ${t(lang, `risk${v.riskLevel}`)}\n   ${v.aiAnalysis}`
   );
 
   const text = `${header}\n\n${lines.join("\n\n")}`;
@@ -30,7 +31,7 @@ export async function shareResults(venues, location, allergies, lang) {
   if (navigator.share) {
     try {
       await navigator.share({ title, text });
-      showToast(isRu ? "Paylasim basarili!" : "Shared successfully!", "success");
+      showToast(t(lang, "shareSuccess"), "success");
       return;
     } catch (e) {
       if (e.name === "AbortError") return; // user cancelled
@@ -40,8 +41,8 @@ export async function shareResults(venues, location, allergies, lang) {
   // Fallback: copy to clipboard
   try {
     await navigator.clipboard.writeText(text);
-    showToast(isRu ? "Sonuclar panoya kopyalandi!" : "Results copied to clipboard!", "success");
+    showToast(t(lang, "shareCopied"), "success");
   } catch {
-    showToast(isRu ? "Kopyalama basarisiz." : "Failed to copy.", "error");
+    showToast(t(lang, "shareFail"), "error");
   }
 }
