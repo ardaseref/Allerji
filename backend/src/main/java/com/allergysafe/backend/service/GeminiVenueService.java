@@ -91,8 +91,9 @@ public class GeminiVenueService {
         break;
       } catch (WebClientResponseException ex) {
         attemptedStatuses.add(ex.getStatusCode().value());
-        if (ex.getStatusCode().value() != 404 && ex.getStatusCode().value() != 429) {
-          throw new IllegalStateException("Gemini request failed with status " + ex.getStatusCode().value());
+        int status = ex.getStatusCode().value();
+        if (status != 404 && status != 429 && status < 500) {
+          throw new IllegalStateException("Gemini request failed with status " + status);
         }
       } catch (Exception ex) {
         throw new IllegalStateException("Gemini request failed");
