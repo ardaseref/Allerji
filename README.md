@@ -1,74 +1,49 @@
-# AllergySafe 🛡️🍽️
+# Allerji 🛡️🍽️
 
-AllergySafe is an intelligent, multi-page Single Page Application (SPA) designed to help individuals with food allergies find safer dining options. By combining real-world venue data with AI-powered allergy analysis, it provides localized, actionable recommendations to ensure a safer dining experience.
+Allerji is an intelligent, multi-page Single Page Application (SPA) designed to help individuals with food allergies find safer dining options. By combining real-world venue data with AI-powered allergy analysis, it provides localized, actionable recommendations to ensure a safer dining experience.
 
-## ✨ Project Specialties & Attributes
-
-*   **RAG (Retrieval-Augmented Generation) Architecture:** We eliminated the common AI problem of "hallucinating" fake locations. AllergySafe uses a two-step process:
-    1.  **OpenStreetMap (Nominatim & Overpass API):** First, we fetch 100% real, verified restaurants and cafes within a 2km radius of the searched location.
-    2.  **Google Gemini AI:** We then feed these *real* venues to Gemini to generate localized allergy-safety analyses and practical tips based on the cuisine and venue type.
-*   **Completely Free Data Sources:** The venue search relies entirely on OpenStreetMap, meaning **no paid Google Places API keys are required**.
-*   **Multi-Page SPA Experience:** Built with Vanilla JavaScript, the frontend features a custom hash-based router (`#/search`, `#/results`, `#/venue/:key`, `#/saved`) for a seamless, app-like experience without full page reloads.
-*   **Modern, Responsive UI/UX:** Features a glassmorphic navigation bar, dark mode support (persisted via `localStorage`), skeleton loading states, toast notifications, and smooth CSS page transitions.
-*   **Bilingual Support (i18n):** Full support for English and Turkish languages throughout the UI and AI-generated analysis.
-*   **Full-Stack Authentication:** Secure JWT-based user authentication allowing users to save their favorite venues and their specific allergy profiles.
-*   **Shareable Results:** Users can share their specialized allergy-safe venue lists via the native Web Share API.
+## ✨ Features
+* **RAG Architecture:** Uses verified real-world location data from OpenStreetMap + AI risk analysis from Google Gemini.
+* **Modern PWA:** Features global state management, local storage caching, a custom hash-router, and native Web Share integration.
+* **Bilingual Support (i18n):** Full English and Turkish language support.
+* **Full-Stack Security:** JWT-based user authentication, environment-driven secrets, rate limiting, and robust input sanitization.
 
 ---
 
 ## 🚀 How to Run Locally
 
-To run AllergySafe on your local machine, you need to start both the Spring Boot backend and serve the frontend files.
-
 ### Prerequisites
-*   **Java 17** or higher
-*   **Maven** 
-*   A **Gemini API Key** (Get one for free at [Google AI Studio](https://aistudio.google.com/))
-*   A local web server (e.g., VS Code **Live Server** extension, or `npx serve`)
+* **Java 17+** and **Maven** for the Spring Boot backend.
+* **Node.js** (optional, for running a local server) or an extension like **Live Server** for VS Code.
+* A free **Gemini API Key** from [Google AI Studio](https://aistudio.google.com/).
 
-### 1. Start the Backend
+### 1. Setup Environment
+Navigate into the `backend` directory and ensure your `.env` file is populated with your API key and a secure JWT secret:
+```env
+GEMINI_API_KEY=your_actual_key_here
+JWT_SECRET=a_long_random_secure_secret_that_is_at_least_32_characters
+ALLOWED_ORIGINS=http://127.0.0.1:5500,http://localhost:5500,http://localhost:3000
+```
 
-Open your terminal, navigate to the `backend` directory, set your Gemini API key, and run the server:
-
-**Windows (PowerShell):**
+### 2. Start the Backend
+From the `backend` directory, run the Spring Boot application using Maven:
 ```powershell
 cd backend
-$env:GEMINI_API_KEY="your_gemini_api_key_here"
 mvn spring-boot:run
 ```
+*The server will start on `http://localhost:8080`. By default, it will use an in-memory H2 database. Production uses PostgreSQL via the `application-prod.properties` profile.*
 
-**Mac/Linux:**
-```bash
-cd backend
-export GEMINI_API_KEY="your_gemini_api_key_here"
-mvn spring-boot:run
-```
-*The backend will start on `http://localhost:8080`. An H2 in-memory database will be initialized automatically.*
+### 3. Start the Frontend
+The frontend uses module imports and requires a local web server to bypass CORS file restrictions.
 
-### 2. Start the Frontend
-
-Do **not** just double-click the `index.html` file (CORS and ES modules prevent the app from working via the `file://` protocol). You must use a local web server.
-
-**Option A: Using VS Code (Recommended)**
-1. Open the project root folder (`d:\BenimProje` or equivalent) in VS Code.
+**Using VS Code:**
+1. Open the root project folder in VS Code.
 2. Install the **Live Server** extension.
-3. Right-click on `index.html` and select **"Open with Live Server"**.
-4. The app will open in your browser (usually at `http://127.0.0.1:5500`).
+3. Right-click `index.html` -> **"Open with Live Server"**.
 
-**Option B: Using Node.js**
+**Using Node.js:**
 ```bash
-# In the project root directory
 npx serve .
 ```
 
----
-
-## ⚠️ Limitations & Considerations
-
-While AllergySafe strives to be highly accurate, judges and users should be aware of the following:
-
-1.  **AI is for Guidance, Not Medical Advice:** The AI analysis provides *general* safety tips and risk estimations based on the venue's stated cuisine (e.g., an Italian restaurant is marked "High Risk" for Gluten). **Users must always verify directly with the restaurant staff regarding cross-contamination and specific ingredients.**
-2.  **OpenStreetMap Data Completeness:** The venue search relies on crowdsourced OSM data. While extensive, some smaller or newer restaurants may be missing, and cuisine tags might occasionally be incomplete.
-3.  **No Live Menus:** The system synthesizes risk based on restaurant *type* and *location*, not by reading real-time menus (which are rarely standardized or publicly available via free APIs).
-4.  **API Rate Limiting:** The free tier of the Gemini API limits the number of requests per minute. If you search too frequently, you may encounter temporary rate-limit cooldowns. The UI handles this gracefully by enforcing a short cooldown timer between searches.
-5.  **In-Memory Database:** The backend uses H2 (an in-memory database) for demonstration purposes. All registered users and saved venues are erased when the backend server is restarted. In a real production deployment, this would be swapped for PostgreSQL or MySQL.
+*The application will now be available on your local web server (usually `http://localhost:5500` or `http://127.0.0.1:5500`).*
