@@ -1,49 +1,65 @@
-# Allerji 🛡️🍽️
+# Allerji
 
-Allerji is an intelligent, multi-page Single Page Application (SPA) designed to help individuals with food allergies find safer dining options. By combining real-world venue data with AI-powered allergy analysis, it provides localized, actionable recommendations to ensure a safer dining experience.
+A full-stack food-allergy venue risk analysis web application combining OpenStreetMap geographic data with Google Gemini inference, backed by a Spring Boot 3.3.5 REST API and a Progressive Web App (PWA) frontend.
 
-## ✨ Features
-* **RAG Architecture:** Uses verified real-world location data from OpenStreetMap + AI risk analysis from Google Gemini.
-* **Modern PWA:** Features global state management, local storage caching, a custom hash-router, and native Web Share integration.
-* **Bilingual Support (i18n):** Full English and Turkish language support.
-* **Full-Stack Security:** JWT-based user authentication, environment-driven secrets, rate limiting, and robust input sanitization.
+## Architecture
 
----
+- **Venue Retrieval & Prompt Grounding (`PlacesService.java`, `GeminiVenueService.java`):**
+  1. Geocodes the requested location via OpenStreetMap Nominatim.
+  2. Queries Overpass API (3 mirror endpoints with `1800 m` / `900 m` radius and Nominatim text fallback) to extract real venues and dietary/cuisine tags (`diet:gluten_free`, `diet:vegan`, `diet:dairy_free`, `diet:nut_free`, `cuisine`).
+  3. Injects retrieved OpenStreetMap venue metadata into a structured JSON prompt for Google Gemini (`gemini-2.5-flash-lite` -> `gemini-2.5-flash` -> `gemini-2.5-pro` fallback chain on HTTP `400`/`404`/`429`/`5xx`).
+- **Security & Persistence (`SecurityConfig.java`, `JwtService.java`, `AuthRateLimiter.java`):**
+  - Stateless HMAC-SHA256 JWT authentication (`io.jsonwebtoken:jjwt` 0.12.6) and BCrypt password hashing.
+  - Per-key sliding-window rate limiter on authentication (`12` requests per `60 s`) with `@Scheduled` stale-bucket cleanup every `120 s`.
+  - Schema versioning with Flyway (`V1`–`V4` SQL migrations) on H2 (PostgreSQL compatibility mode) for local runs and `application-prod.properties` for PostgreSQL deployment.
+- **Frontend (`index.html`, `js/`, `sw.js`, `manifest.json`):**
+  - Vanilla ES-module SPA (`11` JS modules) with hash routing, client-side state store, EN/TR localization (`i18n.js`), and Service Worker (`allerji-v2`) static-asset caching.
 
-## 🚀 How to Run Locally
+## REST API Endpoints (10)
 
-### Prerequisites
-* **Java 17+** and **Maven** for the Spring Boot backend.
-* **Node.js** (optional, for running a local server) or an extension like **Live Server** for VS Code.
-* A free **Gemini API Key** from [Google AI Studio](https://aistudio.google.com/).
+| Method | Path | Auth | Handler |
+|---|---|---|---|
+| `POST` | `/api/auth/register` | Public | `AuthController.register` |
+| `POST` | `/api/auth/login` | Public | `AuthController.login` |
+| `GET` | `/api/user/me` | JWT | `UserController.me` |
+| `PATCH` | `/api/user/language` | JWT | `UserController.updateLanguage` |
+| `PATCH` | `/api/user/allergies` | JWT | `UserController.updateAllergies` |
+| `GET` | `/api/saved-venues` | JWT | `SavedVenueController.list` |
+| `POST` | `/api/saved-venues` | JWT | `SavedVenueController.save` |
+| `DELETE` | `/api/saved-venues/{venueKey}` | JWT | `SavedVenueController.unsave` |
+| `POST` | `/api/venues/analyze` | Public | `VenueAnalysisController.analyze` |
+| `GET` | `/api/venues/details/{placeId}` | Public | `VenueAnalysisController.getDetails` |
 
-### 1. Setup Environment
-Navigate into the `backend` directory and ensure your `.env` file is populated with your API key and a secure JWT secret:
+## Tech Stack
+
+- **Backend:** Java 17, Spring Boot 3.3.5 (Web, Security, Validation, Data JPA, WebFlux `WebClient`), Flyway, H2, JJWT 0.12.6, SpringDoc OpenAPI 2.6.0, `spring-dotenv` 4.0.0
+- **Frontend:** Vanilla JavaScript (ES Modules), HTML5, CSS3, PWA (`manifest.json`, `sw.js`)
+- **External APIs:** OpenStreetMap (Nominatim, Overpass API), Google Gemini REST API (`generativelanguage.googleapis.com`)
+
+## Setup and Run Locally
+
+1. Configure environment variables in `backend/.env` using `backend/.env.example`:
 ```env
-GEMINI_API_KEY=your_actual_key_here
-JWT_SECRET=a_long_random_secure_secret_that_is_at_least_32_characters
-ALLOWED_ORIGINS=http://127.0.0.1:5500,http://localhost:5500,http://localhost:3000
+GEMINI_API_KEY=your_real_gemini_api_key_here
+ALLOWED_ORIGINS=http://127.0.0.1:5500,http://localhost:5500
+JWT_SECRET=replace_with_a_long_random_secret_at_least_32_chars
+JWT_EXPIRATION_MS=604800000
 ```
 
-### 2. Start the Backend
-From the `backend` directory, run the Spring Boot application using Maven:
-```powershell
+2. Start the backend (`http://localhost:8080`, H2 file DB with Flyway migrations):
+```bash
 cd backend
 mvn spring-boot:run
 ```
-*The server will start on `http://localhost:8080`. By default, it will use an in-memory H2 database. Production uses PostgreSQL via the `application-prod.properties` profile.*
 
-### 3. Start the Frontend
-The frontend uses module imports and requires a local web server to bypass CORS file restrictions.
-
-**Using VS Code:**
-1. Open the root project folder in VS Code.
-2. Install the **Live Server** extension.
-3. Right-click `index.html` -> **"Open with Live Server"**.
-
-**Using Node.js:**
+3. Serve the frontend over HTTP (required for ES modules and Service Worker):
 ```bash
 npx serve .
 ```
 
-*The application will now be available on your local web server (usually `http://localhost:5500` or `http://127.0.0.1:5500`).*
+*(Note: Deploying with `--spring.profiles.active=prod` against PostgreSQL requires adding the `org.postgresql:postgresql` driver dependency to `backend/pom.xml`.)*
+
+## Verification Summary
+
+- **Codebase Scope:** `34` Java source files (`2,395` lines), `4` Flyway SQL migrations (`V1`–`V4`), `11` frontend JS modules (`1,684` lines).
+- **Build (`cd backend && mvn clean test`):** Compiles cleanly with `0` errors (`Tests run: 0` — `[MISSING / NOT IN CODE]`: no unit or integration tests exist under `backend/src/test`).

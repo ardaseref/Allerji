@@ -30,6 +30,7 @@ function toSaveBody(venue) {
     venueType: venue.venueType || "Restaurant",
     aiAnalysis: venue.aiAnalysis || "",
     riskLevel: venue.riskLevel || "Medium",
+    safetyInferenceSummary: venue.safetyInferenceSummary || venue.reviewInferenceSummary || "",
     address: venue.address || "",
     district: venue.district || "",
     mapsQuery: venue.mapsQuery || venue.venueName || "",
@@ -37,7 +38,7 @@ function toSaveBody(venue) {
     safetyTips: Array.isArray(venue.safetyTips) ? venue.safetyTips : [],
     // OpenStreetMap fields
     placeId: venue.placeId || "",
-    googleMapsUrl: venue.googleMapsUrl || venue.mapsUrl || "",
+    mapsUrl: venue.mapsUrl || "",
     lat: venue.lat || 0,
     lng: venue.lng || 0,
     rating: venue.rating || 0,
@@ -56,5 +57,6 @@ export const api = {
   analyze: (body) => request("/api/venues/analyze", { method: "POST", body }),
   listSaved: (token) => request("/api/saved-venues", { token }),
   saveVenue: (token, venue) => request("/api/saved-venues", { method: "POST", token, body: toSaveBody(venue) }),
-  unsaveVenue: (token, venueKey) => request(`/api/saved-venues/${encodeURIComponent(venueKey)}`, { method: "DELETE", token })
+  unsaveVenue: (token, venueKey) => request(`/api/saved-venues/${encodeURIComponent(venueKey)}`, { method: "DELETE", token }),
+  getVenueDetails: (placeId, language) => request(`/api/venues/details/${encodeURIComponent(placeId)}?languageCode=${encodeURIComponent(language || 'en')}`)
 };

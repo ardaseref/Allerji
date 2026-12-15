@@ -1,6 +1,7 @@
 package com.allergysafe.backend.dto;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Represents a single place result from OpenStreetMap (Nominatim + Overpass).
@@ -12,8 +13,7 @@ public record PlaceResult(
     String address,
     double lat,
     double lng,
-    String googleMapsUrl,
-    double rating,
-    int userRatingCount,
-    List<String> types
+    String mapsUrl,
+    List<String> types,
+    Map<String, String> osmTags
 ) {}

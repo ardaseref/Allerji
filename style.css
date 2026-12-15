@@ -659,11 +659,19 @@ body {
 
 /* ===== VENUE CARDS ===== */
 .venue-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   border: 1px solid var(--border);
-  border-radius: 14px;
-  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-alt) 100%);
-  padding: 16px;
-  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 14px 16px;
+  transition: transform var(--transition-med), box-shadow var(--transition-med);
+  box-shadow: 0 4px 12px -8px rgba(0, 0, 0, 0.1);
+  overflow-x: hidden;
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .venue-card:hover {
@@ -678,42 +686,83 @@ body {
 
 .venue-card__header {
   display: flex;
-  align-items: flex-start;
   justify-content: space-between;
+  align-items: flex-start;
   gap: 12px;
+  flex-wrap: wrap; /* Allow wrapping if badges don't fit */
+  width: 100%;
 }
+
+.venue-card__title-area {
+  min-width: 150px;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+
 
 .venue-card__title {
   margin: 0;
-  font-size: 1.02rem;
-  line-height: 1.35;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--text);
+  letter-spacing: -0.2px;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .venue-card__type {
-  margin: 6px 0 0;
+  margin: 0;
   color: var(--muted);
   font-weight: 600;
+  font-size: 0.82rem;
+  opacity: 0.9;
+  line-height: 1.3;
 }
 
 .venue-card__analysis {
-  margin: 12px 0 0;
-  line-height: 1.5;
+  margin: 0;
+  line-height: 1.45;
+  font-size: 0.88rem;
   color: var(--text);
-  opacity: 0.85;
+  opacity: 0.9;
+}
+
+.venue-card__inference {
+  margin: 0;
+  font-style: italic;
+  font-size: 0.84rem;
+  color: var(--text);
+  line-height: 1.4;
+  border-left: 3px solid var(--primary);
+  padding: 5px 0 5px 10px;
+  background: color-mix(in srgb, var(--primary) 4%, transparent);
+  border-radius: 0 6px 6px 0;
 }
 
 .venue-card__address {
-  margin: 10px 0 0;
+  margin: 0;
   color: var(--muted);
   font-weight: 600;
+  font-size: 0.82rem;
+  line-height: 1.35;
 }
 
 .venue-controls {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: auto;
 }
+
+/* Verified badge styling - see complete definition below */
+
 
 /* Save button */
 .save-btn {
@@ -1328,10 +1377,40 @@ select:focus-visible {
   margin: 0;
 }
 
+.venue-detail__inference {
+  font-style: italic;
+  margin-top: 1rem;
+  border-left: 4px solid var(--primary);
+  padding-left: 1rem;
+  color: var(--text);
+  opacity: 0.9;
+}
+
 .venue-detail__address {
   font-size: 0.90rem;
   color: var(--muted);
   margin: 0 0 10px;
+}
+
+.venue-detail__meta-line {
+  margin: 6px 0;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.venue-detail__subsection-title {
+  margin: 14px 0 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.venue-detail__map {
+  width: 100%;
+  min-height: 280px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
 }
 
 .venue-detail__actions {
@@ -1386,8 +1465,13 @@ select:focus-visible {
   color: var(--success);
   background: var(--success-bg);
   border: 1px solid var(--success-border);
-  padding: 2px 8px;
+  padding: 4px 10px;
   border-radius: var(--radius-pill);
+  white-space: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ===== ACCESSIBILITY ===== */
@@ -1428,4 +1512,34 @@ select:focus-visible {
   .app-shell {
     padding-top: 72px;
   }
+
+  /* Mobile: stack venue card header on very small screens */
+  .venue-card__header {
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+
+  .venue-card__title-area {
+    flex-basis: 100%;
+    margin-bottom: 6px;
+  }
+
+  .venue-controls {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+}
+
+.venue-photos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.venue-photos-grid img {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px var(--shadow-color);
 }

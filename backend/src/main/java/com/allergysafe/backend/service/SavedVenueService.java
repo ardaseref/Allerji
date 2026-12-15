@@ -44,10 +44,11 @@ public class SavedVenueService {
     venue.setMapsQuery(request.mapsQuery().trim());
     venue.setDescription(request.description().trim());
     venue.setSafetyTips(String.join("||", request.safetyTips()));
+    venue.setSafetyInferenceSummary(request.safetyInferenceSummary() != null ? request.safetyInferenceSummary().trim() : "");
     venue.setVenueKey(venueKey);
-    // Google Places fields
+    // Map provider fields
     venue.setPlaceId(request.placeId() != null ? request.placeId() : "");
-    venue.setGoogleMapsUrl(request.googleMapsUrl() != null ? request.googleMapsUrl() : "");
+    venue.setMapsUrl(request.mapsUrl() != null ? request.mapsUrl() : "");
     venue.setLat(request.lat());
     venue.setLng(request.lng());
     venue.setRating(request.rating());
@@ -61,15 +62,16 @@ public class SavedVenueService {
 
   private VenueRecommendation toRecommendation(SavedVenue venue) {
     List<String> tips = venue.getSafetyTips().isBlank() ? List.of() : List.of(venue.getSafetyTips().split("\\|\\|"));
-    String mapsUrl = venue.getGoogleMapsUrl() != null && !venue.getGoogleMapsUrl().isBlank()
-        ? venue.getGoogleMapsUrl()
-        : "https://www.google.com/maps/search/?api=1&query=" +
+    String mapsUrl = venue.getMapsUrl() != null && !venue.getMapsUrl().isBlank()
+        ? venue.getMapsUrl()
+        : "https://www.openstreetmap.org/search?query=" +
           URLEncoder.encode(venue.getMapsQuery(), StandardCharsets.UTF_8);
     return new VenueRecommendation(
         venue.getVenueName(),
         venue.getVenueType(),
         venue.getAiAnalysis(),
         venue.getRiskLevel(),
+        venue.getSafetyInferenceSummary(),
         venue.getAddress(),
         venue.getDistrict(),
         venue.getMapsQuery(),
@@ -79,7 +81,6 @@ public class SavedVenueService {
         venue.getVenueKey(),
         true,
         venue.getPlaceId(),
-        venue.getGoogleMapsUrl(),
         venue.getLat(),
         venue.getLng(),
         venue.getRating(),

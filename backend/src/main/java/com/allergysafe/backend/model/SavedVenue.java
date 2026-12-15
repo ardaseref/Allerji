@@ -45,9 +45,12 @@ public class SavedVenue {
   @Column(name = "created_at", nullable = false)
   private Instant createdAt = Instant.now();
 
-  // Google Places fields
+  @Column(name = "safety_inference_summary", nullable = false, length = 500)
+  private String safetyInferenceSummary = "";
+
+  // Map provider fields (legacy DB column name retained for compatibility)
   @Column(name = "google_maps_url", nullable = false, length = 500)
-  private String googleMapsUrl = "";
+  private String mapsUrl = "";
   @Column(name = "place_id", nullable = false, length = 200)
   private String placeId = "";
   @Column(nullable = false)
@@ -84,9 +87,12 @@ public class SavedVenue {
   public void setVenueKey(String venueKey) { this.venueKey = venueKey; }
   public Instant getCreatedAt() { return createdAt; }
 
-  // Google Places getters/setters
-  public String getGoogleMapsUrl() { return googleMapsUrl; }
-  public void setGoogleMapsUrl(String googleMapsUrl) { this.googleMapsUrl = googleMapsUrl == null ? "" : googleMapsUrl; }
+  public String getSafetyInferenceSummary() { return safetyInferenceSummary; }
+  public void setSafetyInferenceSummary(String safetyInferenceSummary) {
+    this.safetyInferenceSummary = safetyInferenceSummary == null ? "" : safetyInferenceSummary;
+  }
+  public String getMapsUrl() { return mapsUrl; }
+  public void setMapsUrl(String mapsUrl) { this.mapsUrl = mapsUrl == null ? "" : mapsUrl; }
   public String getPlaceId() { return placeId; }
   public void setPlaceId(String placeId) { this.placeId = placeId == null ? "" : placeId; }
   public double getLat() { return lat; }

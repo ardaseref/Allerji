@@ -7,6 +7,7 @@ public record VenueRecommendation(
     String venueType,
     String aiAnalysis,
     String riskLevel,
+    String safetyInferenceSummary,
     String address,
     String district,
     String mapsQuery,
@@ -15,9 +16,7 @@ public record VenueRecommendation(
     List<String> safetyTips,
     String venueKey,
     boolean saved,
-    // Google Places fields
     String placeId,
-    String googleMapsUrl,
     double lat,
     double lng,
     double rating,

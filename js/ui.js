@@ -83,8 +83,8 @@ function buildRatingRow(venue, lang, onRated) {
   return wrap;
 }
 
-/* ===== GOOGLE RATING DISPLAY ===== */
-function buildGoogleRating(venue) {
+/* ===== RATING DISPLAY ===== */
+function buildVenueRating(venue) {
   if (!venue.rating || venue.rating === 0) return null;
   const wrap = document.createElement("div");
   wrap.className = "card-google-rating";
@@ -99,6 +99,33 @@ function buildGoogleRating(venue) {
   count.textContent = `(${venue.userRatingCount?.toLocaleString() || 0})`;
   wrap.append(star, score, count);
   return wrap;
+}
+
+function getSafetyInference(venue) {
+  return (venue.safetyInferenceSummary || venue.reviewInferenceSummary || "").trim();
+}
+
+function buildOpenStreetMapUrl(query) {
+  return `https://www.openstreetmap.org/search?query=${encodeURIComponent(query || "")}`;
+}
+
+function renderLeafletMap(mapEl, lat, lng, label) {
+  if (!mapEl || !window.L || !Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) {
+    return false;
+  }
+  const map = window.L.map(mapEl, {
+    scrollWheelZoom: false,
+    zoomControl: true
+  }).setView([lat, lng], 16);
+
+  window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  window.L.marker([lat, lng]).addTo(map).bindPopup(label || "Venue");
+  window.setTimeout(() => map.invalidateSize(), 10);
+  return true;
 }
 
 /* ===== VERIFIED BADGE ===== */
@@ -142,6 +169,7 @@ export function renderVenues(container, venues, lang, onSaveToggle, options = {}
     head.className = "venue-card__header";
 
     const titleWrap = document.createElement("div");
+    titleWrap.className = "venue-card__title-area";
     const title = document.createElement("h3");
     title.className = "venue-card__title";
     title.textContent = venue.venueName;
@@ -150,12 +178,17 @@ export function renderVenues(container, venues, lang, onSaveToggle, options = {}
     type.textContent = `${venue.venueType} — ${venue.district}`;
     titleWrap.append(title, type);
 
-    // Google rating
-    const gRating = buildGoogleRating(venue);
+    const gRating = buildVenueRating(venue);
     if (gRating) titleWrap.append(gRating);
 
     const controls = document.createElement("div");
     controls.className = "venue-controls";
+    
+    // Add verified badge first if venue has a placeId
+    if (venue.placeId) {
+      controls.append(buildVerifiedBadge(lang));
+    }
+    
     const risk = document.createElement("span");
     risk.className = `risk-badge risk-badge--${riskClass(venue.riskLevel)}`;
     risk.textContent = t(lang, `risk${venue.riskLevel}`);
@@ -166,20 +199,21 @@ export function renderVenues(container, venues, lang, onSaveToggle, options = {}
     saveBtn.addEventListener("click", (e) => { e.stopPropagation(); onSaveToggle(venue); });
     controls.append(risk, saveBtn);
 
-    // Verified badge if placeId exists
-    if (venue.placeId) controls.append(buildVerifiedBadge(lang));
-
     head.append(titleWrap, controls);
 
     const analysis = document.createElement("p");
     analysis.className = "venue-card__analysis";
     analysis.textContent = venue.aiAnalysis;
 
+    const inference = document.createElement("p");
+    inference.className = "venue-card__inference";
+    inference.textContent = getSafetyInference(venue);
+
     const address = document.createElement("p");
     address.className = "venue-card__address";
     address.textContent = venue.address;
 
-    card.append(head, analysis, address);
+    card.append(head, analysis, inference, address);
     fragment.append(card);
   });
 
@@ -193,6 +227,15 @@ export function renderVenueDetail(container, venue, lang, onSaveToggle, options 
     showMessage(container, "Venue not found.", true);
     return;
   }
+
+  const dashboard = options.dashboard || {};
+  const dashboardTags = dashboard.osmTags || {};
+  const detailLat = Number.isFinite(dashboard.lat) && dashboard.lat !== 0 ? dashboard.lat : venue.lat;
+  const detailLng = Number.isFinite(dashboard.lng) && dashboard.lng !== 0 ? dashboard.lng : venue.lng;
+  const displayAddress = dashboard.formattedAddress || venue.address || "";
+  const mapsUrl = dashboard.mapsUrl
+    || venue.mapsUrl
+    || buildOpenStreetMapUrl(venue.mapsQuery || displayAddress || venue.venueName);
 
   const fragment = document.createDocumentFragment();
 
@@ -231,7 +274,7 @@ export function renderVenueDetail(container, venue, lang, onSaveToggle, options 
     score.textContent = venue.rating.toFixed(1);
     const count = document.createElement("span");
     count.className = "venue-detail__rating-count";
-    count.textContent = `(${venue.userRatingCount?.toLocaleString() || 0} reviews)`;
+    count.textContent = `(${venue.userRatingCount?.toLocaleString() || 0})`;
     ratingWrap.append(star, score, count);
     meta.append(ratingWrap);
   }
@@ -248,7 +291,13 @@ export function renderVenueDetail(container, venue, lang, onSaveToggle, options 
   const analysisText = document.createElement("p");
   analysisText.className = "venue-detail__analysis";
   analysisText.textContent = venue.aiAnalysis;
-  analysisSection.append(analysisTitle, analysisText);
+  const inferenceText = document.createElement("p");
+  inferenceText.className = "venue-detail__inference";
+  const inferenceSummary = getSafetyInference(venue);
+  inferenceText.textContent = inferenceSummary
+    ? `${t(lang, "safetyInferenceTitle")}: ${inferenceSummary}`
+    : "";
+  analysisSection.append(analysisTitle, analysisText, inferenceText);
   fragment.append(analysisSection);
 
   // Description section
@@ -283,17 +332,81 @@ export function renderVenueDetail(container, venue, lang, onSaveToggle, options 
     fragment.append(tipsSection);
   }
 
-  // Address section
-  const addrSection = document.createElement("div");
-  addrSection.className = "venue-detail__section";
+  // Address and Operations section
+  const detailsSection = document.createElement("div");
+  detailsSection.className = "venue-detail__section";
   const addrTitle = document.createElement("h2");
   addrTitle.className = "venue-detail__section-title";
   addrTitle.textContent = t(lang, "addressTitle");
   const addrText = document.createElement("p");
   addrText.className = "venue-detail__address";
-  addrText.textContent = venue.address;
-  addrSection.append(addrTitle, addrText);
-  fragment.append(addrSection);
+  addrText.textContent = displayAddress;
+  detailsSection.append(addrTitle, addrText);
+
+  const phone = dashboard.phone || "";
+  if (phone) {
+    const phoneLine = document.createElement("p");
+    phoneLine.className = "venue-detail__meta-line";
+    phoneLine.textContent = `${t(lang, "phoneLabel")}: ${phone}`;
+    detailsSection.append(phoneLine);
+  }
+
+  const website = dashboard.website || "";
+  if (website) {
+    const websiteLine = document.createElement("p");
+    websiteLine.className = "venue-detail__meta-line";
+    websiteLine.textContent = `${t(lang, "websiteLabel")}: `;
+    const websiteLink = document.createElement("a");
+    websiteLink.href = website;
+    websiteLink.target = "_blank";
+    websiteLink.rel = "noreferrer noopener";
+    websiteLink.textContent = website;
+    websiteLine.append(websiteLink);
+    detailsSection.append(websiteLine);
+  }
+
+  const openingHours = Array.isArray(dashboard.openingHours) ? dashboard.openingHours.filter(Boolean) : [];
+  if (openingHours.length) {
+    const hoursTitle = document.createElement("h3");
+    hoursTitle.className = "venue-detail__subsection-title";
+    hoursTitle.textContent = t(lang, "openingHoursTitle");
+    const hoursList = document.createElement("ul");
+    hoursList.className = "tips-list";
+    openingHours.forEach((hourLine) => {
+      const li = document.createElement("li");
+      li.textContent = hourLine;
+      hoursList.append(li);
+    });
+    detailsSection.append(hoursTitle, hoursList);
+  }
+
+  const highlightedTags = Object.entries(dashboardTags).filter(([, value]) => value && String(value).trim()).slice(0, 8);
+  if (highlightedTags.length) {
+    const tagTitle = document.createElement("h3");
+    tagTitle.className = "venue-detail__subsection-title";
+    tagTitle.textContent = t(lang, "osmTagsTitle");
+    const tagList = document.createElement("ul");
+    tagList.className = "tips-list";
+    highlightedTags.forEach(([key, value]) => {
+      const li = document.createElement("li");
+      li.textContent = `${key}: ${value}`;
+      tagList.append(li);
+    });
+    detailsSection.append(tagTitle, tagList);
+  }
+
+  fragment.append(detailsSection);
+
+  // Map section (Leaflet + OSM tiles)
+  const mapSection = document.createElement("div");
+  mapSection.className = "venue-detail__section";
+  const mapTitle = document.createElement("h2");
+  mapTitle.className = "venue-detail__section-title";
+  mapTitle.textContent = t(lang, "mapTitle");
+  const mapEl = document.createElement("div");
+  mapEl.className = "venue-detail__map";
+  mapSection.append(mapTitle, mapEl);
+  fragment.append(mapSection);
 
   // Your rating
   const ratingRow = buildRatingRow(venue, lang, options.onRated);
@@ -305,7 +418,7 @@ export function renderVenueDetail(container, venue, lang, onSaveToggle, options 
 
   const mapsLink = document.createElement("a");
   mapsLink.className = "primary-btn primary-btn--compact";
-  mapsLink.href = venue.googleMapsUrl || venue.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue.mapsQuery || venue.address)}`;
+  mapsLink.href = mapsUrl;
   mapsLink.target = "_blank";
   mapsLink.rel = "noreferrer noopener";
   mapsLink.textContent = t(lang, "openMaps");
@@ -319,6 +432,14 @@ export function renderVenueDetail(container, venue, lang, onSaveToggle, options 
   fragment.append(actions);
 
   container.append(fragment);
+
+  const mapRendered = renderLeafletMap(mapEl, detailLat, detailLng, venue.venueName);
+  if (!mapRendered) {
+    const mapFallback = document.createElement("p");
+    mapFallback.className = "venue-detail__meta-line";
+    mapFallback.textContent = t(lang, "mapFallback");
+    mapSection.append(mapFallback);
+  }
 }
 
 /* ===== RENDER SAVED VENUES ===== */

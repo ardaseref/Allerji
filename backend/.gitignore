@@ -3,6 +3,11 @@
 
 # Log file
 *.log
+run_output*.txt
+
+# Environment files
+.env
+*.env
 
 # BlueJ files
 *.ctxt

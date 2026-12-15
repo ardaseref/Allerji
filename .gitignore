@@ -15,5 +15,10 @@ backend/target/
 *.trace.db
 # Environment files
 .env
+*.env
 .env.local
 .env.production
+
+# Logs & outputs
+*.log
+run_output*.txt

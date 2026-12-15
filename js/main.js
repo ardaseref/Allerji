@@ -391,23 +391,39 @@ function setupRoutes() {
   });
 
   // Venue detail page
-  route("/venue/:key", (params) => {
+  route("/venue/:key", async (params) => {
     state.currentRoute = "/venue/" + params.key;
     showPage("venue");
+    const docContainer = document.getElementById("venueDetailContainer");
+    docContainer.innerHTML = "<p>Loading dashboard details...</p>";
+    
     const venueKey = decodeURIComponent(params.key);
     // Find venue from current results or saved
     const venue = state.venues.find((v) => v.venueKey === venueKey)
       || state.venues.find((v) => encodeURIComponent(v.venueKey) === params.key);
+      
     if (venue) {
       state.selectedVenue = { ...venue, saved: state.savedVenueKeys.has(venue.venueKey) };
+      
+      // Fetch Dashboard Details explicitly
+      let dashboardDetails = null;
+      if (venue.placeId) {
+        try {
+          dashboardDetails = await api.getVenueDetails(venue.placeId, state.language);
+        } catch (e) {
+          console.warn("Failed to fetch deeper dashboard details:", e);
+        }
+      }
+
       renderVenueDetail(
-        document.getElementById("venueDetailContainer"),
+        docContainer,
         state.selectedVenue,
         state.language,
-        toggleSave
+        toggleSave,
+        { dashboard: dashboardDetails }
       );
     } else {
-      showMessage(document.getElementById("venueDetailContainer"), "Venue not found. Go back to results.", true);
+      showMessage(docContainer, "Venue not found. Go back to results.", true);
     }
   });
 
