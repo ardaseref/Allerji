@@ -1,6 +1,8 @@
 package com.allergysafe.backend.auth;
 
-import java.time.Instant;
+import java.time.Clock;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -9,22 +11,33 @@ import org.springframework.stereotype.Component;
 @Component
 public class AuthRateLimiter {
   private static final int MAX_ATTEMPTS = 12;
-  private static final long WINDOW_SECONDS = 60;
-  private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
+  private static final long WINDOW_MILLIS = 60_000L;
+
+  private final Clock clock;
+  private final Map<String, Deque<Long>> buckets = new ConcurrentHashMap<>();
+
+  public AuthRateLimiter() {
+    this(Clock.systemUTC());
+  }
+
+  AuthRateLimiter(Clock clock) {
+    this.clock = clock;
+  }
 
   public void check(String key) {
-    long now = Instant.now().getEpochSecond();
-    Bucket bucket = buckets.computeIfAbsent(key, ignored -> new Bucket(now, 0));
-    synchronized (bucket) {
-      if (now - bucket.windowStart > WINDOW_SECONDS) {
-        bucket.windowStart = now;
-        bucket.count = 0;
-      }
-      bucket.count++;
-      if (bucket.count > MAX_ATTEMPTS) {
-        throw new RateLimitException("Too many authentication attempts. Please wait a minute.");
-      }
-    }
+    long nowMs = clock.millis();
+    buckets.compute(
+        key,
+        (ignored, existing) -> {
+          Deque<Long> timestamps =
+              (existing != null) ? existing : new ArrayDeque<>(MAX_ATTEMPTS);
+          evictExpired(timestamps, nowMs);
+          if (timestamps.size() >= MAX_ATTEMPTS) {
+            throw new RateLimitException("Too many authentication attempts. Please wait a minute.");
+          }
+          timestamps.addLast(nowMs);
+          return timestamps;
+        });
   }
 
   /**
@@ -33,17 +46,20 @@ public class AuthRateLimiter {
    */
   @Scheduled(fixedRate = 120_000)
   public void cleanup() {
-    long now = Instant.now().getEpochSecond();
-    buckets.entrySet().removeIf(e -> now - e.getValue().windowStart > WINDOW_SECONDS * 2);
+    long nowMs = clock.millis();
+    for (String key : buckets.keySet()) {
+      buckets.computeIfPresent(
+          key,
+          (ignored, timestamps) -> {
+            evictExpired(timestamps, nowMs);
+            return timestamps.isEmpty() ? null : timestamps;
+          });
+    }
   }
 
-  private static final class Bucket {
-    long windowStart;
-    int count;
-
-    private Bucket(long windowStart, int count) {
-      this.windowStart = windowStart;
-      this.count = count;
+  private static void evictExpired(Deque<Long> timestamps, long nowMs) {
+    while (!timestamps.isEmpty() && nowMs - timestamps.peekFirst() >= WINDOW_MILLIS) {
+      timestamps.pollFirst();
     }
   }
 }
