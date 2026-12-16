@@ -32,7 +32,7 @@ A full-stack food-allergy venue risk analysis web application combining OpenStre
 
 ## Tech Stack
 
-- **Backend:** Java 17, Spring Boot 3.3.5 (Web, Security, Validation, Data JPA, WebFlux `WebClient`), Flyway, H2, JJWT 0.12.6, SpringDoc OpenAPI 2.6.0, `spring-dotenv` 4.0.0
+- **Backend:** Java 17, Spring Boot 3.3.5 (Web, Security, Validation, Data JPA, WebFlux `WebClient`), Flyway, H2, PostgreSQL JDBC Driver, JJWT 0.12.6, SpringDoc OpenAPI 2.6.0, `spring-dotenv` 4.0.0
 - **Frontend:** Vanilla JavaScript (ES Modules), HTML5, CSS3, PWA (`manifest.json`, `sw.js`)
 - **External APIs:** OpenStreetMap (Nominatim, Overpass API), Google Gemini REST API (`generativelanguage.googleapis.com`)
 
@@ -57,9 +57,9 @@ mvn spring-boot:run
 npx serve .
 ```
 
-*(Note: Deploying with `--spring.profiles.active=prod` against PostgreSQL requires adding the `org.postgresql:postgresql` driver dependency to `backend/pom.xml`.)*
+*(Deploy against PostgreSQL with `--spring.profiles.active=prod` and standard `SPRING_DATASOURCE_*` environment variables.)*
 
 ## Verification Summary
 
-- **Codebase Scope:** `34` Java source files (`2,395` lines), `4` Flyway SQL migrations (`V1`–`V4`), `11` frontend JS modules (`1,684` lines).
-- **Build (`cd backend && mvn clean test`):** Compiles cleanly with `0` errors (`Tests run: 0` — `[MISSING / NOT IN CODE]`: no unit or integration tests exist under `backend/src/test`).
+- **Codebase Scope:** `34` main Java source files (`2,395` lines), `3` JUnit 5 test classes, `4` Flyway SQL migrations (`V1`–`V4`), `11` frontend JS modules (`1,684` lines).
+- **Build & Unit Tests (`cd backend && mvn clean test`):** Compiles cleanly with `0` errors; **10/10 JUnit 5 tests passing** (`AuthRateLimiterTest`: 3, `JwtServiceTest`: 3, `GeminiVenueServiceTest`: 4 covering JSON grounding, multi-model fallback, and deterministic OSM error fallback).
